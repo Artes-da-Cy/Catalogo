@@ -189,40 +189,127 @@ function configurarWhatsApp(produto) {
 }
 
 function configurarCompartilhamento(produto) {
+  const app = window.ArtesDaCy;
   const botao = document.getElementById("compartilharProduto");
   const botaoWhatsApp = document.getElementById("compartilharWhatsApp");
   const mensagem = document.getElementById("mensagemCompartilhamento");
-  const url = window.location.href;
+  const url = app.linkProduto(produto.id);
+  const texto = `${produto.nome} - ${url}`;
+  const imagemUrl = app.imagemPrincipal(produto);
+  let arquivoImagem = null;
+  let erroImagem = null;
+  let imagemPronta = !imagemUrl;
+
+  if (imagemUrl) {
+    prepararArquivoImagem(produto, imagemUrl).then(
+      arquivo => {
+        arquivoImagem = arquivo;
+        imagemPronta = true;
+      },
+      erro => {
+        erroImagem = erro;
+        imagemPronta = true;
+        console.error("Não foi possível preparar a imagem para compartilhar:", erro);
+      }
+    );
+  }
+
+  function informar(textoStatus) {
+    if (mensagem) mensagem.textContent = textoStatus;
+  }
 
   if (botaoWhatsApp) {
     botaoWhatsApp.href =
-      `https://wa.me/?text=${encodeURIComponent(`${produto.nome} - ${url}`)}`;
+      `https://wa.me/?text=${encodeURIComponent(texto)}`;
+    botaoWhatsApp.addEventListener("click", async event => {
+      if (!imagemPronta) {
+        event.preventDefault();
+        informar("Aguarde a imagem ser preparada e tente compartilhar novamente.");
+        return;
+      }
+
+      if (!arquivoImagem) {
+        informar(erroImagem
+          ? "Não foi possível preparar a imagem. O WhatsApp será aberto com o link; anexe a foto manualmente."
+          : "Este produto não possui uma imagem cadastrada. O WhatsApp será aberto com o link."
+        );
+        return;
+      }
+
+      if (!suportaCompartilhamentoDeArquivo(arquivoImagem)) {
+        informar(
+          "Este navegador não permite anexar a imagem automaticamente. O WhatsApp será aberto com o link; anexe a foto manualmente."
+        );
+        return;
+      }
+
+      event.preventDefault();
+      try {
+        await navigator.share({
+          files: [arquivoImagem],
+          title: produto.nome,
+          text: texto,
+          url
+        });
+      } catch (erro) {
+        if (erro.name === "AbortError") return;
+
+        console.error("Não foi possível compartilhar a imagem:", erro);
+        informar(
+          "Não foi possível compartilhar a imagem. Tente anexá-la manualmente no WhatsApp."
+        );
+      }
+    });
   }
 
   if (!botao || !mensagem) return;
 
   botao.addEventListener("click", async () => {
+    if (!navigator.clipboard?.writeText) {
+      window.prompt("Copie o link do produto:", url);
+      return;
+    }
+
     try {
-      if (navigator.share) {
-        await navigator.share({
-          title: document.title,
-          text: produto.nome,
-          url
-        });
-        mensagem.textContent = "Produto compartilhado.";
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-        mensagem.textContent = "Link do produto copiado.";
-      } else {
-        window.prompt("Copie o link do produto:", url);
-      }
+      await navigator.clipboard.writeText(url);
+      informar("Link do produto copiado.");
     } catch (erro) {
-      if (erro.name !== "AbortError") {
-        mensagem.textContent =
-          "Não foi possível compartilhar automaticamente. Tente pelo WhatsApp.";
-      }
+      console.error("Não foi possível copiar o link do produto:", erro);
+      informar("Não foi possível copiar automaticamente. Copie o link na janela exibida.");
+      window.prompt("Copie o link do produto:", url);
     }
   });
+}
+
+function prepararArquivoImagem(produto, imagemUrl) {
+  return fetch(imagemUrl)
+    .then(resposta => {
+      if (!resposta.ok) {
+        throw new Error(`Falha ao carregar a imagem (${resposta.status}).`);
+      }
+
+      return resposta.blob();
+    })
+    .then(blob => {
+      if (typeof File !== "function") {
+        throw new Error("Este navegador não permite preparar arquivos para compartilhar.");
+      }
+      if (blob.type !== "image/jpeg" && blob.type !== "image/png") {
+        throw new Error("A imagem do produto não está em um formato compatível.");
+      }
+
+      const extensao = blob.type === "image/png" ? "png" : "jpg";
+      const idSeguro = String(produto.id).replace(/[^a-zA-Z0-9_-]/g, "-");
+      return new File([blob], `produto-${idSeguro}.${extensao}`, {
+        type: blob.type
+      });
+    });
+}
+
+function suportaCompartilhamentoDeArquivo(arquivo) {
+  return typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function" &&
+    navigator.canShare({ files: [arquivo] });
 }
 
 function mostrarOutrosProdutos(produtoAtual) {
