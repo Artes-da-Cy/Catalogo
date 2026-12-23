@@ -97,6 +97,9 @@ credenciais OAuth e um `SESSION_SECRET` aleatório e autorize
 O catálogo é carregado do D1 por `GET /api/catalog`. Produtos e categorias
 são administrados em `/admin.html` e persistidos no D1 por `/api/admin/*`.
 Essas operações exigem sessão Google e validação de origem.
+O número do WhatsApp também fica na configuração `whatsapp` da tabela
+`site_settings` do D1 e pode ser alterado pelo painel administrativo; ele não é
+um secret da Cloudflare.
 
 Imagens são servidas publicamente de `GET /api/media?key=...`. O painel
 autenticado envia JPG/JPEG e PNG para o R2; arquivos AVIF são convertidos para

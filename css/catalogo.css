@@ -458,6 +458,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   border: 1px solid var(--borda);
   border-radius: var(--raio);
@@ -466,8 +467,7 @@
 
 .imagem-principal-produto {
   width: 100%;
-  max-height: 650px;
-  aspect-ratio: 4 / 4.5;
+  height: 100%;
   object-fit: contain;
 }
 
@@ -644,14 +644,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
     padding: 16px 4% 44px;
-  }
-
-    .imagem-principal-produto {
-    width: 100%;
-    height: auto;
-    max-height: 650px;
-    aspect-ratio: auto;
-    object-fit: contain;
   }
 
   .informacoes-produto {

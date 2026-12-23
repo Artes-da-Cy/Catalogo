@@ -339,6 +339,23 @@
   </section>
 
   <section class="painel">
+    <h2>Contato pelo WhatsApp</h2>
+    <p>Altere aqui o número usado nos links de contato da loja.</p>
+    <form id="formWhatsApp" novalidate>
+      <label for="whatsappNumero">Número com código do país e DDD</label>
+      <input id="whatsappNumero" type="tel" inputmode="numeric"
+        autocomplete="tel" maxlength="13" pattern="[0-9]{12,13}"
+        placeholder="Ex.: 5514981817318" required>
+      <small class="ajuda-campo">
+        Digite somente números: 55, DDD e telefone, sem o sinal de +.
+      </small>
+      <div class="acoes">
+        <button type="submit" id="salvarWhatsApp">Salvar número do WhatsApp</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="painel">
     <details id="listaProdutosPainel" open>
       <summary>2. Produtos cadastrados</summary>
       <label for="filtroProdutos">Pesquisar produto</label>
@@ -392,6 +409,10 @@
         <div id="previasNovasImagens" class="previa-imagem"
           aria-live="polite"></div>
       </div>
+      <small class="ajuda-campo">
+        A primeira imagem é a capa exibida nos cards, nos detalhes e ao compartilhar.
+        Use “Definir como capa” para escolher outra.
+      </small>
       <div id="listaImagensProduto" class="acoes" aria-live="polite"></div>
 
       <div class="linha">
@@ -491,6 +512,7 @@
 let dados = null;
 let imagensProduto = [];
 let novasImagensProduto = [];
+let imagemCapaNova = null;
 let imagemCategoria = "";
 let novaImagemCategoria = null;
 const TAMANHO_MAXIMO_IMAGEM = 300 * 1000;
@@ -557,6 +579,7 @@ async function carregarJsonServidor() {
     }
 
     dados = validarDados(await resposta.json());
+    $("whatsappNumero").value = dados.configuracao.whatsapp || "";
 
     atualizarInterface();
     mostrarStatus("Catálogo atualizado do D1. " +
@@ -732,6 +755,22 @@ function renderizarImagensProduto() {
       mostrarPreviaIndisponivel(preview);
     }, { once: true });
 
+    const definirCapa = document.createElement("button");
+    definirCapa.type = "button";
+    definirCapa.className = "secundario";
+    const imagemAtualEhCapa = indice === 0 && !imagemCapaNova;
+    definirCapa.textContent = imagemAtualEhCapa
+      ? "Capa do produto"
+      : "Definir como capa";
+    definirCapa.disabled = imagemAtualEhCapa;
+    definirCapa.addEventListener("click", () => {
+      imagensProduto.splice(indice, 1);
+      imagensProduto.unshift(imagem);
+      imagemCapaNova = null;
+      renderizarImagensProduto();
+      atualizarRotulosCapasNovas();
+    });
+
     const remover = document.createElement("button");
     remover.type = "button";
     remover.className = "perigo";
@@ -741,8 +780,23 @@ function renderizarImagensProduto() {
       renderizarImagensProduto();
     });
 
-    grupo.append(preview, remover);
+    grupo.append(preview, definirCapa, remover);
     container.appendChild(grupo);
+  });
+}
+
+function atualizarRotulosCapasNovas() {
+  const itens = $("previasNovasImagens").querySelectorAll(
+    ".item-previa-imagem"
+  );
+
+  itens.forEach((item, indice) => {
+    const botao = item.querySelector(".botao-definir-capa");
+    if (!botao) return;
+
+    const ehCapa = novasImagensProduto[indice] === imagemCapaNova;
+    botao.textContent = ehCapa ? "Capa do produto" : "Definir como capa";
+    botao.disabled = ehCapa;
   });
 }
 
@@ -772,6 +826,7 @@ function limparFilaImagensProduto() {
     URL.revokeObjectURL(imagem.previewUrl);
   });
   novasImagensProduto = [];
+  imagemCapaNova = null;
   $("previasNovasImagens").replaceChildren();
   $("produtoImagens").value = "";
 }
@@ -785,7 +840,7 @@ function limparNovaImagemCategoria() {
   $("categoriaImagem").value = "";
 }
 
-function criarPreviaNovaImagem(arquivo, container, aoRemover) {
+function criarPreviaNovaImagem(arquivo, container, aoRemover, aoDefinirCapa) {
   const url = URL.createObjectURL(arquivo);
 
   const imagem = document.createElement("img");
@@ -804,11 +859,21 @@ function criarPreviaNovaImagem(arquivo, container, aoRemover) {
     remover.className = "secundario";
     remover.textContent = "Remover seleção";
     remover.addEventListener("click", () => {
-      aoRemover();
       URL.revokeObjectURL(url);
       item.remove();
+      aoRemover();
     });
     item.appendChild(remover);
+  }
+
+  if (aoDefinirCapa) {
+    const definirCapa = document.createElement("button");
+    definirCapa.type = "button";
+    definirCapa.className = "secundario";
+    definirCapa.classList.add("botao-definir-capa");
+    definirCapa.textContent = "Definir como capa";
+    definirCapa.addEventListener("click", aoDefinirCapa);
+    item.appendChild(definirCapa);
   }
 
   imagem.onerror = () => {
@@ -835,10 +900,19 @@ function selecionarImagensProduto(evento) {
         novasImagensProduto = novasImagensProduto.filter(
           imagem => imagem !== novaImagem
         );
+        if (imagemCapaNova === novaImagem) {
+          imagemCapaNova = null;
+        }
+        atualizarRotulosCapasNovas();
+      },
+      () => {
+        imagemCapaNova = novaImagem;
+        atualizarRotulosCapasNovas();
       }
     );
     novasImagensProduto.push(novaImagem);
   }
+  atualizarRotulosCapasNovas();
 
   evento.target.value = "";
   mostrarStatus(
@@ -889,11 +963,48 @@ async function salvarNoBanco(tipo, registro, idOriginal) {
 
 $("carregarServidor").addEventListener("click", carregarJsonServidor);
 
+$("whatsappNumero").addEventListener("input", evento => {
+  evento.target.value = evento.target.value.replace(/\D/g, "").slice(0, 13);
+});
+
+$("formWhatsApp").addEventListener("submit", async evento => {
+  evento.preventDefault();
+
+  const campo = $("whatsappNumero");
+  const whatsapp = campo.value;
+  if (!/^55\d{10,11}$/.test(whatsapp)) {
+    mostrarStatus(
+      "Informe o número com 55, DDD e telefone, usando 12 ou 13 dígitos.",
+      "erro"
+    );
+    campo.focus();
+    return;
+  }
+
+  const botao = $("salvarWhatsApp");
+  botao.disabled = true;
+  try {
+    await enviarParaApi("/api/admin/settings", {
+      method: "PUT",
+      body: JSON.stringify({ whatsapp })
+    });
+    campo.value = whatsapp;
+    if (dados) dados.configuracao.whatsapp = whatsapp;
+    mostrarStatus("Número do WhatsApp atualizado no banco D1.", "sucesso");
+  } catch (erro) {
+    mostrarStatus(
+      "Não foi possível atualizar o número do WhatsApp: " + erro.message,
+      "erro"
+    );
+  } finally {
+    botao.disabled = false;
+  }
+});
+
 $("produtoImagens").addEventListener("change", selecionarImagensProduto);
 $("categoriaImagem").addEventListener("change", selecionarImagemCategoria);
 
 const gruposPainel = [
-  ["listaProdutosPainel", "formularioProdutoPainel"],
   ["listaCategoriasPainel", "formularioCategoriaPainel"]
 ];
 
@@ -1017,6 +1128,7 @@ function editarProduto(id) {
   $("produtoDestaque").checked = p.destaque === true;
   $("produtoAtivo").checked = p.ativo !== false;
 
+  $("listaProdutosPainel").open = true;
   abrirPainel("formularioProdutoPainel");
   $("painelFormulario").scrollIntoView({ behavior: "smooth" });
 }
@@ -1026,13 +1138,14 @@ function limparFormularioProduto() {
   limparFilaImagensProduto();
   imagensProduto = [];
   renderizarImagensProduto();
+  $("formularioProdutoPainel").open = false;
+  $("listaProdutosPainel").open = true;
   $("produtoOriginalId").value = "";
   $("produtoOrdem").value = "1";
   $("salvarProduto").textContent = "Salvar produto";
   $("tituloFormulario").textContent = "3. Cadastrar produto";
   $("produtoExibirPreco").checked = true;
   $("produtoAtivo").checked = true;
-  abrirPainel("listaProdutosPainel");
 }
 
 $("cancelarEdicao").addEventListener("click", limparFormularioProduto);
@@ -1085,7 +1198,17 @@ $("formProduto").addEventListener("submit", async evento => {
         mostrarStatus(`Enviando ${novaImagem.arquivo.name} ao R2...`);
         novaImagem.urlR2 = await enviarImagem(novaImagem.arquivo, "products");
       }
-      produto.imagens.push(novaImagem.urlR2);
+    }
+
+    const urlsNovas = novasImagensProduto.map(imagem => imagem.urlR2);
+    if (imagemCapaNova) {
+      produto.imagens = [
+        imagemCapaNova.urlR2,
+        ...imagensProduto,
+        ...urlsNovas.filter(url => url !== imagemCapaNova.urlR2)
+      ];
+    } else {
+      produto.imagens.push(...urlsNovas);
     }
 
     await salvarNoBanco("produto", produto, originalId);
