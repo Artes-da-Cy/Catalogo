@@ -36,7 +36,7 @@ CREATE INDEX IF NOT EXISTS products_category_order
 
 INSERT OR IGNORE INTO site_settings (setting_key, setting_value) VALUES
   ('marca', 'Artes da Cy'),
-  ('whatsapp', '5514991223869'),
+  ('whatsapp', '5514981817318'),
   ('tituloCapa', 'Artes da Cy'),
   ('subtituloCapa', 'Peças únicas, feitas com carinho para você.'),
   ('apresentacao', 'Cada criação carrega cuidado, criatividade e dedicação. Descubra peças artesanais e personalizadas que tornam momentos especiais ainda mais inesquecíveis.'),

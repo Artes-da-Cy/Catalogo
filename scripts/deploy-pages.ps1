@@ -8,7 +8,7 @@ $staticFiles = @(
   "categoria.html",
   "produto.html"
 )
-$staticDirectories = @("css", "js")
+$staticDirectories = @("css", "js", "functions")
 $deployDirectory = Join-Path `
   ([System.IO.Path]::GetTempPath()) `
   ("artesdacy-pages-" + [Guid]::NewGuid().ToString("N"))
@@ -35,7 +35,7 @@ try {
       -Recurse
   }
 
-  Write-Host "Arquivos estáticos preparados para o deploy:"
+  Write-Host "Arquivos preparados para o deploy:"
   Get-ChildItem -LiteralPath $deployDirectory -File -Recurse |
     ForEach-Object {
       Write-Host (" - " + $_.FullName.Substring($deployDirectory.Length + 1))

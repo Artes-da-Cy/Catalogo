@@ -24,6 +24,12 @@ imagens no R2. O catálogo do navegador não usa arquivo JSON local.
    powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\deploy-pages.ps1"
    ```
 
+O script prepara uma lista explícita de arquivos para o Pages: páginas HTML,
+`css/`, `js/` e `functions/`. Ele não envia `.dev.vars`, `.wrangler/`,
+`_worker.bundle`, documentação, scripts ou migrações como arquivos do site.
+Mantenha `migrations/` no GitHub para aplicar as alterações ao D1 separadamente;
+as imagens são enviadas ao R2 pelo script de upload.
+
 ## Login Google do painel administrativo
 
 O middleware protege `/admin.html`; as páginas da loja e a API pública do
@@ -53,30 +59,38 @@ valores.
 
 O Live Server (porta 5500) serve apenas arquivos estáticos: ele não executa o
 login, as Pages Functions, a API, o D1 ou o R2. Para testar o site completo,
-use o servidor local do Cloudflare Pages:
+use o servidor local do Cloudflare Pages. Sem `remote = true` nos bindings, o
+Wrangler usa o D1 e o R2 locais, sem alterar os recursos de produção:
 
-1. Copie `.dev.vars.example` para `.dev.vars` e preencha as credenciais OAuth e
-   um `SESSION_SECRET` aleatório. Não publique nem compartilhe esse arquivo.
-2. No cliente OAuth do Google, autorize
-   `http://127.0.0.1:8788/api/auth/callback` como URI de redirecionamento.
-3. Crie o D1 local e aplique as migrações e os dados de demonstração:
+1. Crie o D1 local e aplique as migrações e os dados de demonstração:
 
    ```powershell
    npx.cmd wrangler d1 migrations apply artesdacy --local
    ```
 
-4. Inicie o Pages Functions:
+2. Envie as imagens disponíveis para o R2 local:
+
+   ```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\upload-images.ps1" -Local
+   ```
+
+   O script usa o R2 remoto por padrão; `-Local` seleciona o armazenamento
+   local. Os arquivos enviados localmente não alteram o bucket de produção.
+
+3. Inicie as Pages Functions:
 
    ```powershell
    npx.cmd wrangler pages dev . --port 8788
    ```
 
-5. Acesse `http://127.0.0.1:8788/admin.html`.
+4. Acesse `http://127.0.0.1:8788`.
 
 O D1 e o R2 locais são separados dos recursos de produção; alterações feitas
-localmente não atualizam o catálogo publicado. O botão Sair e as APIs também
-funcionam localmente por meio desse servidor. O `.dev.vars` é carregado pelo
-Wrangler e está excluído do Git.
+localmente não atualizam o catálogo publicado. Para testar também o painel
+administrativo, copie `.dev.vars.example` para `.dev.vars`, preencha as
+credenciais OAuth e um `SESSION_SECRET` aleatório e autorize
+`http://127.0.0.1:8788/api/auth/callback` no cliente OAuth do Google. O
+`.dev.vars` é carregado pelo Wrangler e está excluído do Git.
 
 ## Dados e imagens
 

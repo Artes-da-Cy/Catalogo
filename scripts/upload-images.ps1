@@ -1,3 +1,7 @@
+param(
+  [switch]$Local
+)
+
 $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -38,11 +42,13 @@ try {
       "image/jpeg"
     }
 
+    $storageTarget = if ($Local) { "--local" } else { "--remote" }
+
     Write-Output "Enviando $key ($($file.Length) bytes)"
     npx.cmd wrangler r2 object put "artesdacy-media/$key" `
       --file $file.FullName `
       --content-type $contentType `
-      --remote `
+      $storageTarget `
       --force
     if ($LASTEXITCODE -ne 0) {
       throw "Falha ao enviar $key"

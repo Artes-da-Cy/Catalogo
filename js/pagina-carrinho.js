@@ -165,12 +165,25 @@
         return;
       }
 
+      const hospedagemLocal = [
+        "localhost",
+        "127.0.0.1",
+        "[::1]"
+      ].includes(window.location.hostname);
+      const origemProdutos = hospedagemLocal
+        ? "https://artesdacy.pages.dev/"
+        : window.location.href;
+
       const linhas = itens.map(item => {
         const valor = item.subtotal === null
           ? "preço a consultar"
           : app.formatarPreco(item.subtotal);
+        const linkProduto = new URL(
+          `produto.html?produto=${encodeURIComponent(item.id)}`,
+          origemProdutos
+        ).href;
 
-        return `- ${item.nome} | Quantidade: ${item.quantidade} | ${valor}`;
+        return `- ${item.nome} | Quantidade: ${item.quantidade} | ${valor}\nLink do produto: ${linkProduto}`;
       });
 
       const total = carrinho.calcularTotal();

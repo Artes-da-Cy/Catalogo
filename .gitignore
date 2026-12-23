@@ -1,3 +1,5 @@
 .dev.vars
 .wrangler/
-migrations/
+passo_a_passo_de_commit_e_deploy.md
+_worker.bundle
+.dev.vars.example
