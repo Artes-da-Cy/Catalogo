@@ -178,9 +178,12 @@ function configurarWhatsApp(produto) {
 
   if (!botao) return;
 
-  const mensagem =
-    `Olá! Tenho interesse no produto ${produto.nome}. ` +
-    "Poderia me passar mais informações sobre disponibilidade e personalização?";
+  const mensagem = [
+    `Olá! Tenho interesse no produto ${produto.nome}.`,
+    "Poderia me passar mais informações sobre disponibilidade e personalização?",
+    "",
+    `Link do produto: ${app.linkProduto(produto.id)}`
+  ].join("\n");
 
   botao.href = app.linkWhatsApp(mensagem);
 }

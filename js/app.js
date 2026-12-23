@@ -22,6 +22,22 @@ window.CATALOGO_PROMISE = window.CATALOGO_PROMISE.then(dados => {
     return `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
   }
 
+  function linkProduto(id) {
+    const hospedagemLocal = [
+      "localhost",
+      "127.0.0.1",
+      "[::1]"
+    ].includes(window.location.hostname);
+    const origem = hospedagemLocal
+      ? "https://artesdacy.pages.dev/"
+      : window.location.href;
+
+    return new URL(
+      `produto.html?produto=${encodeURIComponent(id)}`,
+      origem
+    ).href;
+  }
+
   function buscarCategoria(id) {
     return dados.categorias.find(categoria => categoria.id === id);
   }
@@ -65,6 +81,7 @@ window.CATALOGO_PROMISE = window.CATALOGO_PROMISE.then(dados => {
     escapar,
     formatarPreco,
     linkWhatsApp,
+    linkProduto,
     buscarCategoria,
     buscarProduto,
     listarCategorias,
