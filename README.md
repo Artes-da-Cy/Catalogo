@@ -48,7 +48,7 @@ npx.cmd wrangler pages secret put GOOGLE_CLIENT_SECRET --project-name artesdacy
 npx.cmd wrangler pages secret put SESSION_SECRET --project-name artesdacy
 ```
 
-O login aceita somente `syssy.ana.dc@gmail.com`, exige e-mail verificado e cria
+O login aceita somente `o email do admin`, exige e-mail verificado e cria
 uma sessão assinada, HttpOnly, SameSite=Lax, válida por até oito horas e
 armazenada como cookie de sessão do navegador.
 `SESSION_SECRET` deve ser aleatório e ter pelo menos 32 caracteres. Em

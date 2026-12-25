@@ -921,28 +921,46 @@ function selecionarImagensProduto(evento) {
   );
 }
 
-function selecionarImagemCategoria(evento) {
-  const arquivo = evento.target.files?.[0];
+async function selecionarImagemCategoria(evento) {
+  const campo = evento.target;
+  const arquivo = campo.files?.[0];
   if (!arquivo) return;
 
-  const containerPrevia = $("previewImagemCategoria");
-  limparNovaImagemCategoria();
-  const novaImagem = { arquivo, previewUrl: "", urlR2: "" };
-  novaImagem.previewUrl = criarPreviaNovaImagem(
-    arquivo,
-    containerPrevia,
-    () => {
-      if (novaImagemCategoria === novaImagem) {
-        novaImagemCategoria = null;
+  campo.disabled = true;
+  try {
+    const conteudo = await arquivo.arrayBuffer();
+    const copiaArquivo = new File([conteudo], arquivo.name, {
+      type: arquivo.type,
+      lastModified: arquivo.lastModified
+    });
+
+    const containerPrevia = $("previewImagemCategoria");
+    limparNovaImagemCategoria();
+    const novaImagem = { arquivo: copiaArquivo, previewUrl: "", urlR2: "" };
+    novaImagem.previewUrl = criarPreviaNovaImagem(
+      copiaArquivo,
+      containerPrevia,
+      () => {
+        if (novaImagemCategoria === novaImagem) {
+          novaImagemCategoria = null;
+        }
       }
-    }
-  );
-  novaImagemCategoria = novaImagem;
-  evento.target.value = "";
-  mostrarStatus(
-    "Prévia pronta. A imagem será enviada ao R2 ao salvar a categoria.",
-    "sucesso"
-  );
+    );
+    novaImagemCategoria = novaImagem;
+    mostrarStatus(
+      "Prévia pronta. A imagem será enviada ao R2 ao salvar a categoria.",
+      "sucesso"
+    );
+  } catch (erro) {
+    mostrarStatus(
+      "Não foi possível ler a imagem selecionada: " + erro.message +
+      " Tente salvar a foto no dispositivo e selecioná-la novamente.",
+      "erro"
+    );
+  } finally {
+    campo.value = "";
+    campo.disabled = false;
+  }
 }
 
 async function salvarNoBanco(tipo, registro, idOriginal) {
